@@ -35,79 +35,66 @@ func testStaticAuthorizer(client kubernetes.Interface) kubetest.TestSuite {
 			check kubetest.Action
 		}{
 			{
-				name: "resource/namespace/metrics/query rewrite/granted",
+				name: "static/granted",
 				given: kubetest.Actions(
 					kubetest.CreatedManifests(
 						client,
-						"static-auth/configmap-resource.yaml",
-						"static-auth/clusterRole.yaml",
-						"static-auth/clusterRoleBinding.yaml",
-						"static-auth/deployment.yaml",
-						"static-auth/service.yaml",
-						"static-auth/serviceAccount.yaml",
-					),
-				),
-				check: kubetest.Actions(
-					kubetest.ClientSucceeds(
-						client,
-						fmt.Sprintf(command, "/metrics?namespace=default"),
-						nil,
-					),
-				),
-			},
-			{
-				name: "resource/namespace/metrics/query rewrite/forbidden",
-				given: kubetest.Actions(
-					kubetest.CreatedManifests(
-						client,
-						"static-auth/configmap-resource.yaml",
-						"static-auth/clusterRole.yaml",
-						"static-auth/clusterRoleBinding.yaml",
-						"static-auth/deployment.yaml",
-						"static-auth/service.yaml",
-						"static-auth/serviceAccount.yaml",
-					),
-				),
-				check: kubetest.Actions(
-					kubetest.ClientFails(
-						client,
-						fmt.Sprintf(command, "/metrics?namespace=forbidden"),
-						nil,
-					),
-				),
-			},
-			{
-				name: "non-resource/get/metrics/granted",
-				given: kubetest.Actions(
-					kubetest.CreatedManifests(
-						client,
-						"static-auth/configmap-non-resource.yaml",
-						"static-auth/clusterRole.yaml",
-						"static-auth/clusterRoleBinding.yaml",
-						"static-auth/deployment.yaml",
-						"static-auth/service.yaml",
-						"static-auth/serviceAccount.yaml",
+						"authz-static/serviceAccount-krp.yaml",
+						"authz-static/serviceAccount-client-static.yaml",
+						"authz-static/clusterRole-krp.yaml",
+						"authz-static/clusterRoleBinding-krp.yaml",
+						"authz-static/configmap.yaml",
+						"authz-static/deployment.yaml",
+						"authz-static/service.yaml",
 					),
 				),
 				check: kubetest.Actions(
 					kubetest.ClientSucceeds(
 						client,
 						fmt.Sprintf(command, "/metrics"),
-						nil,
+						&kubetest.RunOptions{
+							ServiceAccount: "client-with-static-match",
+						},
 					),
 				),
 			},
 			{
-				name: "non-resource/get/metrics/forbidden",
+				name: "static/forbidden -> rbac/granted",
 				given: kubetest.Actions(
 					kubetest.CreatedManifests(
 						client,
-						"static-auth/configmap-non-resource.yaml",
-						"static-auth/clusterRole.yaml",
-						"static-auth/clusterRoleBinding.yaml",
-						"static-auth/deployment.yaml",
-						"static-auth/service.yaml",
-						"static-auth/serviceAccount.yaml",
+						"authz-static/serviceAccount-krp.yaml",
+						"authz-static/serviceAccount-client-rbac.yaml",
+						"authz-static/clusterRole-krp.yaml",
+						"authz-static/clusterRole-metrics-reader.yaml",
+						"authz-static/clusterRoleBinding-krp.yaml",
+						"authz-static/clusterRoleBinding-client.yaml",
+						"authz-static/configmap.yaml",
+						"authz-static/deployment.yaml",
+						"authz-static/service.yaml",
+					),
+				),
+				check: kubetest.Actions(
+					kubetest.ClientSucceeds(
+						client,
+						fmt.Sprintf(command, "/metrics"),
+						&kubetest.RunOptions{
+							ServiceAccount: "client-with-rbac",
+						},
+					),
+				),
+			},
+			{
+				name: "static/forbidden",
+				given: kubetest.Actions(
+					kubetest.CreatedManifests(
+						client,
+						"authz-static/serviceAccount-krp.yaml",
+						"authz-static/clusterRole-krp.yaml",
+						"authz-static/clusterRoleBinding-krp.yaml",
+						"authz-static/configmap.yaml",
+						"authz-static/deployment.yaml",
+						"authz-static/service.yaml",
 					),
 				),
 				check: kubetest.Actions(
